@@ -1,0 +1,652 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080d18">
+<meta name="description" content="Rahul Maskare — Cybersecurity and Network Security Engineer. Explore professional experience, skills, certifications and projects.">
+<title>Rahul Maskare | Cybersecurity Portfolio</title>
+
+<style>
+:root {
+  --bg: #080d18;
+  --panel: #101a2b;
+  --panel2: #131f33;
+  --blue: #38bdf8;
+  --cyan: #22d3ee;
+  --text: #edf5ff;
+  --muted: #9aabc1;
+  --border: rgba(148,163,184,.16);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; scroll-padding-top:85px; }
+body {
+  background:var(--bg);
+  color:var(--text);
+  font-family:Inter, "Segoe UI", Arial, sans-serif;
+  line-height:1.7;
+}
+a { color:inherit; text-decoration:none; }
+.container { width:min(1120px,90%); margin:auto; }
+section { padding:95px 0; }
+.section-label {
+  color:var(--cyan); text-transform:uppercase;
+  letter-spacing:3px; font-size:12px; font-weight:700;
+}
+.section-title { font-size:clamp(30px,5vw,42px); margin:10px 0 35px; }
+.accent { color:var(--blue); }
+.muted { color:var(--muted); }
+
+header {
+  position:fixed; inset:0 0 auto; z-index:100;
+  background:rgba(8,13,24,.91);
+  backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+}
+.nav {
+  height:72px; display:flex; align-items:center;
+  justify-content:space-between;
+}
+.logo { font-size:24px; font-weight:900; letter-spacing:-1px; }
+.logo span { color:var(--blue); }
+.nav-links { display:flex; gap:27px; list-style:none; }
+.nav-links a { color:var(--muted); font-size:13px; }
+.nav-links a:hover { color:var(--cyan); }
+.menu-btn {
+  display:none; background:none; border:1px solid var(--border);
+  color:white; border-radius:8px; padding:8px 12px; font-size:20px;
+}
+
+.hero {
+  min-height:100vh; display:flex; align-items:center;
+  padding-top:100px;
+  background:
+    radial-gradient(ellipse at 85% 40%,rgba(14,165,233,.13),transparent 42%),
+    radial-gradient(ellipse at 10% 80%,rgba(37,99,235,.10),transparent 40%);
+}
+.hero-grid {
+  display:grid; grid-template-columns:1.4fr .8fr;
+  gap:55px; align-items:center;
+}
+.availability {
+  display:inline-flex; align-items:center; gap:9px;
+  color:#86efac; background:rgba(34,197,94,.08);
+  border:1px solid rgba(34,197,94,.25);
+  border-radius:30px; padding:7px 13px; font-size:12px;
+  margin-bottom:25px;
+}
+.dot { width:7px;height:7px;background:#4ade80;border-radius:50%; }
+.hero h1 {
+  font-size:clamp(43px,7vw,76px);
+  line-height:1.08; letter-spacing:-3px;
+}
+.hero h2 { font-size:clamp(19px,3vw,27px); margin:18px 0; }
+.hero p { color:var(--muted); max-width:600px; font-size:16px; }
+.actions { display:flex; flex-wrap:wrap; gap:14px; margin-top:32px; }
+.btn {
+  padding:12px 21px; border-radius:8px;
+  display:inline-block; font-weight:700; font-size:13px;
+  border:1px solid var(--blue); transition:.25s;
+}
+.btn-primary { background:var(--blue); color:#06111e; }
+.btn-outline { color:var(--blue); }
+.btn:hover { transform:translateY(-3px); box-shadow:0 8px 30px #0ea5e933; }
+
+.terminal {
+  background:#0d1727; border:1px solid #263b55;
+  border-radius:15px; padding:25px;
+  box-shadow:0 20px 70px #0007;
+}
+.terminal-head { display:flex; gap:7px; margin-bottom:23px; }
+.terminal-head i { width:10px;height:10px;border-radius:50%;background:#ef4444; }
+.terminal-head i:nth-child(2) { background:#eab308; }
+.terminal-head i:nth-child(3) { background:#22c55e; }
+.terminal pre {
+  white-space:pre-wrap; color:#a5f3fc;
+  font:13px/2 monospace;
+}
+.terminal .key { color:#60a5fa; }
+
+.stats {
+  display:grid; grid-template-columns:repeat(3,1fr);
+  gap:15px; margin-top:60px;
+}
+.stat {
+  padding:20px; border:1px solid var(--border);
+  background:#ffffff05; border-radius:10px;
+}
+.stat strong { display:block; color:var(--cyan); font-size:25px; }
+.stat span { color:var(--muted); font-size:12px; }
+
+.section-dark { background:#0b1220; }
+.about-grid { display:grid; grid-template-columns:1fr 1fr; gap:30px; }
+.panel {
+  background:var(--panel); border:1px solid var(--border);
+  padding:25px; border-radius:13px;
+}
+.panel h3 { margin-bottom:12px; color:var(--blue); }
+.panel p { color:var(--muted); font-size:14px; }
+.highlight-list { list-style:none; margin-top:12px; }
+.highlight-list li { margin:10px 0; color:var(--muted); font-size:14px; }
+.highlight-list li::before { content:"▹ "; color:var(--cyan); }
+
+.timeline { border-left:2px solid #164e73; margin-left:9px; }
+.timeline-item { position:relative; padding:0 0 35px 30px; }
+.timeline-item::before {
+  content:""; position:absolute; left:-7px; top:7px;
+  width:12px;height:12px;border-radius:50%;
+  background:var(--cyan); box-shadow:0 0 15px var(--blue);
+}
+.timeline-item h3 { font-size:18px; }
+.timeline-item h4 { color:var(--blue); font-size:14px; font-weight:600; }
+.timeline-item .date { color:#7187a3; font-size:12px; margin:5px 0 10px; }
+.timeline-item p { color:var(--muted); font-size:14px; }
+
+.skills-grid {
+  display:grid; grid-template-columns:repeat(4,1fr); gap:13px;
+}
+.skill {
+  background:var(--panel); border:1px solid var(--border);
+  border-radius:9px; padding:16px; text-align:center;
+  font-size:13px; transition:.2s;
+}
+.skill:hover { border-color:var(--blue); transform:translateY(-3px); }
+
+.filters { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:24px; }
+.filter {
+  background:var(--panel); color:var(--muted);
+  border:1px solid var(--border); padding:8px 14px;
+  border-radius:30px; cursor:pointer;
+}
+.filter.active { color:#06111e; background:var(--blue); }
+.cert-grid {
+  display:grid; grid-template-columns:repeat(2,1fr); gap:16px;
+}
+.cert {
+  padding:22px; background:var(--panel);
+  border:1px solid var(--border); border-radius:12px;
+}
+.cert h3 { font-size:16px; }
+.cert p { color:var(--muted); font-size:13px; margin-top:7px; }
+.cert small { color:var(--cyan); }
+
+.project-grid {
+  display:grid; grid-template-columns:repeat(2,1fr); gap:20px;
+}
+.project {
+  background:linear-gradient(145deg,#12233a,#0e1727);
+  border:1px solid var(--border); border-radius:13px; padding:27px;
+}
+.project .symbol { font-size:30px; }
+.project h3 { margin:12px 0; }
+.project p { color:var(--muted); font-size:14px; }
+
+.education-card {
+  background:var(--panel); padding:25px;
+  border:1px solid var(--border); border-radius:12px;
+}
+.education-card h3 { color:var(--blue); }
+.grade { font-size:28px; font-weight:800; color:var(--cyan); }
+
+.volunteer-grid {
+  display:grid; grid-template-columns:1fr 1fr; gap:16px;
+}
+.volunteer {
+  padding:22px; border:1px solid var(--border);
+  background:var(--panel); border-radius:12px;
+}
+.volunteer p { color:var(--muted); font-size:14px; }
+
+.contact-box {
+  text-align:center; padding:55px 25px;
+  background:linear-gradient(135deg,#10233b,#101a2b);
+  border:1px solid #244665; border-radius:18px;
+}
+.contact-box p { color:var(--muted); margin:12px auto 25px; max-width:550px; }
+footer { padding:25px 0; text-align:center; color:#718096; font-size:12px; }
+
+.reveal { opacity:0; transform:translateY(20px); transition:.65s; }
+.reveal.visible { opacity:1; transform:none; }
+
+@media(max-width:800px) {
+  .hero-grid,.about-grid { grid-template-columns:1fr; }
+  .terminal { max-width:550px; }
+  .skills-grid { grid-template-columns:repeat(2,1fr); }
+  .nav-links {
+    display:none; position:absolute; top:72px; left:0; right:0;
+    background:#0b1220; padding:22px; flex-direction:column; gap:18px;
+    border-bottom:1px solid var(--border);
+  }
+  .nav-links.open { display:flex; }
+  .menu-btn { display:block; }
+}
+@media(max-width:550px) {
+  section { padding:70px 0; }
+  .cert-grid,.project-grid,.volunteer-grid { grid-template-columns:1fr; }
+  .stats { gap:8px; }
+  .stat { padding:13px 9px; }
+  .stat strong { font-size:20px; }
+  .stat span { font-size:10px; }
+  .hero h1 { letter-spacing:-2px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after { scroll-behavior:auto!important; transition:none!important; }
+  .reveal { opacity:1; transform:none; }
+}
+</style>
+</head>
+
+<body>
+<header>
+  <nav class="nav container">
+    <a class="logo" href="#home">RAHUL<span>.</span></a>
+    <button class="menu-btn" id="menuBtn" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="#about">About</a></li>
+      <li><a href="#experience">Experience</a></li>
+      <li><a href="#skills">Skills</a></li>
+      <li><a href="#certifications">Certifications</a></li>
+      <li><a href="#projects">Projects</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main>
+<section class="hero" id="home">
+  <div class="container">
+    <div class="hero-grid">
+      <div>
+        <div class="availability"><span class="dot"></span> OPEN TO PROFESSIONAL OPPORTUNITIES</div>
+        <p class="section-label">CYBERSECURITY · NETWORKING · TECHNOLOGY</p>
+        <h1>Rahul <span class="accent">Maskare</span></h1>
+        <h2>Cybersecurity &amp; <span class="accent">Network Security Engineer</span></h2>
+        <p>
+          IT professional with a B.Tech in Computer Science and experience
+          in network infrastructure, cybersecurity, software support and
+          digital service delivery. Focused on protecting systems, securing
+          data and building reliable digital solutions.
+        </p>
+        <div class="actions">
+          <a class="btn btn-primary" href="#contact">Let's Connect ↗</a>
+          <button class="btn btn-outline" onclick="window.print()">Download CV ↓</button>
+        </div>
+      </div>
+
+      <div class="terminal">
+        <div class="terminal-head"><i></i><i></i><i></i></div>
+        <pre>
+<span class="key">const</span> professional = {
+  name: "Rahul Maskare",
+  role: "Network Security Engineer",
+  education: "B.Tech Computer Science",
+  focus: [
+    "Cybersecurity",
+    "Network Security",
+    "Infrastructure",
+    "Information Security"
+  ],
+  mindset: "Always learning"
+};
+
+<span class="key">console</span>.log("Securing the digital world.");
+        </pre>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><strong>8.32</strong><span>B.Tech CGPA</span></div>
+      <div class="stat"><strong>2020–26</strong><span>Professional journey</span></div>
+      <div class="stat"><strong>8+</strong><span>Listed certifications</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section-dark" id="about">
+  <div class="container reveal">
+    <p class="section-label">01 / ABOUT ME</p>
+    <h2 class="section-title">Who I <span class="accent">Am</span></h2>
+    <div class="about-grid">
+      <div class="panel">
+        <h3>Professional Profile</h3>
+        <p>
+          I am a Computer Science graduate with hands-on experience in
+          network engineering, infrastructure monitoring, software
+          troubleshooting and cybersecurity. My work has included
+          supporting banking network infrastructure and public-sector
+          digital services.
+        </p>
+        <br>
+        <p>
+          I am passionate about information security, vulnerability
+          assessment, technology research and making digital services
+          safer and more accessible.
+        </p>
+      </div>
+      <div class="panel">
+        <h3>Areas of Interest</h3>
+        <ul class="highlight-list">
+          <li>Network and infrastructure security</li>
+          <li>Cybersecurity research and ethical hacking</li>
+          <li>Vulnerability scanning and security testing</li>
+          <li>Database and backend technologies</li>
+          <li>Digital safety and financial inclusion</li>
+          <li>Continuous learning and development</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="experience">
+  <div class="container reveal">
+    <p class="section-label">02 / CAREER</p>
+    <h2 class="section-title">Professional <span class="accent">Experience</span></h2>
+    <div class="timeline">
+
+      <article class="timeline-item">
+        <h3>Network Engineer</h3>
+        <h4>Digitide Solutions Limited</h4>
+        <div class="date">May 2026 – August 2026 · Indian Bank Project · Jalandhar</div>
+        <p>
+          Monitored and secured LAN/WAN networks across bank branches.
+          Worked with firewalls, VPNs and access controls; conducted
+          vulnerability assessments, supported security incident resolution
+          and maintained network security documentation to help protect
+          sensitive financial data and maintain reliable operations.
+        </p>
+      </article>
+
+      <article class="timeline-item">
+        <h3>Network Engineer – Technical Infrastructure</h3>
+        <h4>Parishram Resources I Pvt. Ltd.</h4>
+        <div class="date">May 2025 – April 2026 · Indian Bank Project · Jalandhar</div>
+        <p>
+          Deputed at Hitachi Systems India Pvt. Ltd. Worked across
+          cybersecurity, network security, infrastructure monitoring
+          and threat mitigation.
+        </p>
+      </article>
+
+      <article class="timeline-item">
+        <h3>Software Support Engineer</h3>
+        <h4>Primeone Workforce Private Limited</h4>
+        <div class="date">June 2023 – April 2025 · MP Pollution Control Board · Bhopal</div>
+        <p>
+          Provided backend software support and troubleshooting, database
+          management and backend coding. Supported security testing,
+          vulnerability assessments, network security, data protection
+          and system performance improvements.
+        </p>
+      </article>
+
+      <article class="timeline-item">
+        <h3>Village Level Entrepreneur (VLE)</h3>
+        <h4>CSC E-Governance Services India Limited</h4>
+        <div class="date">September 2020 – December 2021 · Balaghat</div>
+        <p>
+          Delivered government-to-citizen services under Digital India.
+          Assisted rural residents with government schemes, registrations
+          and banking services. Promoted digital literacy, financial
+          inclusion and cybersecurity awareness.
+        </p>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<section class="section-dark" id="skills">
+  <div class="container reveal">
+    <p class="section-label">03 / TECHNICAL EXPERTISE</p>
+    <h2 class="section-title">Technical <span class="accent">Skills</span></h2>
+    <div class="skills-grid">
+      <div class="skill">Network Management</div>
+      <div class="skill">Network Security Testing</div>
+      <div class="skill">Information Security</div>
+      <div class="skill">Vulnerability Scanning</div>
+      <div class="skill">Kali Linux</div>
+      <div class="skill">Android Security Testing</div>
+      <div class="skill">Python</div>
+      <div class="skill">JavaScript</div>
+      <div class="skill">Node.js</div>
+      <div class="skill">MySQL</div>
+      <div class="skill">Oracle Database</div>
+      <div class="skill">Database Management</div>
+      <div class="skill">Software Integration</div>
+      <div class="skill">Software Deployment</div>
+      <div class="skill">Troubleshooting</div>
+      <div class="skill">Software Quality Assurance</div>
+      <div class="skill">Windows</div>
+      <div class="skill">Android Studio</div>
+      <div class="skill">NetHunter</div>
+      <div class="skill">Raspberry Pi</div>
+    </div>
+  </div>
+</section>
+
+<section id="certifications">
+  <div class="container reveal">
+    <p class="section-label">04 / LEARNING</p>
+    <h2 class="section-title">Certifications &amp; <span class="accent">Training</span></h2>
+    <div class="filters">
+      <button class="filter active" data-filter="all">All</button>
+      <button class="filter" data-filter="security">Cybersecurity</button>
+      <button class="filter" data-filter="technology">Technology</button>
+    </div>
+    <div class="cert-grid">
+
+      <article class="cert" data-category="security">
+        <small>ADBI · JULY 2026</small>
+        <h3>Cybersecurity</h3>
+        <p>Asian Development Bank Institute · Online</p>
+      </article>
+
+      <article class="cert" data-category="technology">
+        <small>ORACLE · FEBRUARY 2022</small>
+        <h3>Oracle Autonomous Database Cloud 2021 Certified Specialist</h3>
+        <p>Oracle · Credential ID: 6363974OADBC2021CA</p>
+      </article>
+
+      <article class="cert" data-category="security">
+        <small>MEITY · NOVEMBER 2022</small>
+        <h3>Training in Cybersecurity for Central Government Ministries/Departments</h3>
+        <p>Ministry of Electronics and Information Technology, India</p>
+      </article>
+
+      <article class="cert" data-category="security">
+        <small>SISTMR AUSTRALIA · 2022</small>
+        <h3>Certified Cyber Security Professional (CCSP)</h3>
+        <p>SISTMR Australia · VPKBIET</p>
+      </article>
+
+      <article class="cert" data-category="security">
+        <small>EC-COUNCIL · 2024</small>
+        <h3>Wireless Pentesting with the Raspberry Pi</h3>
+        <p>Credential ID: 348177</p>
+      </article>
+
+      <article class="cert" data-category="security">
+        <small>EC-COUNCIL · APRIL 2024</small>
+        <h3>Android Bug Bounty Hunting: Hunt Like a Rat</h3>
+        <p>Credential ID: 313683</p>
+      </article>
+
+      <article class="cert" data-category="security">
+        <small>LINKEDIN LEARNING · 2022</small>
+        <h3>CompTIA PenTest+ (PT0-002) Cert Prep</h3>
+        <p>5 Tools and Code Analysis · Training</p>
+      </article>
+
+      <article class="cert" data-category="technology">
+        <small>IBM · SEPTEMBER 2020</small>
+        <h3>Python 101 for Data Science (PY0101EN)</h3>
+        <p>IBM Developer Skills Network</p>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<section class="section-dark" id="projects">
+  <div class="container reveal">
+    <p class="section-label">05 / WORK</p>
+    <h2 class="section-title">Academic <span class="accent">Project</span></h2>
+    <div class="project-grid">
+      <article class="project">
+        <div class="symbol">◈</div>
+        <h3>Finding Missing Persons Using AI Face Recognition</h3>
+        <p>
+          B.Tech academic thesis exploring the use of artificial
+          intelligence and facial recognition to support missing-person
+          identification.
+        </p>
+        <br>
+        <small class="accent">AI · Face Recognition · Computer Science</small>
+        <br><br>
+        <small class="muted">Academic thesis · NRI Institute of Research and Technology</small>
+      </article>
+      <article class="project">
+        <div class="symbol">⌘</div>
+        <h3>Infrastructure &amp; Network Security</h3>
+        <p>
+          Professional experience supporting network infrastructure,
+          security monitoring, vulnerability assessments and
+          operational reliability in banking environments.
+        </p>
+        <br>
+        <small class="accent">LAN/WAN · VPN · Firewalls · Security</small>
+        <br><br>
+        <small class="muted">Professional experience · Indian Bank Project</small>
+      </article>
+    </div>
+    <p class="muted" style="font-size:12px;margin-top:18px">
+      Note: Project descriptions summarize the work listed in the Europass profile;
+      no unpublished code or project results are claimed.
+    </p>
+  </div>
+</section>
+
+<section id="education">
+  <div class="container reveal">
+    <p class="section-label">06 / ACADEMICS</p>
+    <h2 class="section-title">Education</h2>
+    <div class="education-card">
+      <small class="accent">2020 – 2024</small>
+      <h3>Bachelor of Technology – Computer Science Engineering</h3>
+      <p class="muted">NRI Institute of Research and Technology, Bhopal</p>
+      <p class="muted">Rajiv Gandhi Proudyogiki Vishwavidyalaya (RGPV)</p>
+      <div class="grade">8.32 CGPA</div>
+      <p class="muted">Core areas: Data Structures, Algorithms, DBMS,
+        Operating Systems, Computer Networks, Network Security,
+        Cryptography, Ethical Hacking and Software Engineering.</p>
+    </div>
+    <br>
+    <div class="education-card">
+      <small class="accent">2020</small>
+      <h3>Higher Secondary Education – 12th</h3>
+      <p class="muted">Government Virangana Rani Durgawati Vidhyalaya, Balaghat</p>
+      <p class="muted">Physics, Chemistry and Mathematics</p>
+    </div>
+    <br>
+    <div class="education-card">
+      <small class="accent">2018</small>
+      <h3>High School – 10th</h3>
+      <p class="muted">Govt. Navin Boys High School, Balaghat</p>
+      <div class="grade">82.3%</div>
+    </div>
+  </div>
+</section>
+
+<section class="section-dark" id="volunteering">
+  <div class="container reveal">
+    <p class="section-label">07 / COMMUNITY</p>
+    <h2 class="section-title">Volunteering &amp; <span class="accent">Leadership</span></h2>
+    <div class="volunteer-grid">
+      <article class="volunteer">
+        <h3>MP Police Cyber Security</h3>
+        <small class="accent">March 2022 – August 2022</small>
+        <p>Volunteer with the MP Police Cyber Security Department in Bhopal.
+          Supported cyber safety awareness and digital security initiatives.</p>
+      </article>
+      <article class="volunteer">
+        <h3>Training &amp; Placement Coordinator</h3>
+        <small class="accent">March 2022 – June 2024</small>
+        <p>NRI Institute of Research and Technology. Coordinated student
+          communication, academic matters and training and placement activities.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="contact">
+  <div class="container reveal">
+    <div class="contact-box">
+      <p class="section-label">08 / GET IN TOUCH</p>
+      <h2 class="section-title">Let's Build a <span class="accent">Safer Digital World</span></h2>
+      <p>
+        Interested in cybersecurity, network engineering and technology
+        opportunities? Feel free to reach out for professional discussions
+        and collaboration.
+      </p>
+      <div class="actions" style="justify-content:center">
+        <a class="btn btn-primary" href="mailto:therahulmaskare@gmail.com">Email Me ↗</a>
+        <a class="btn btn-outline"
+           href="https://www.linkedin.com/search/results/people/?keywords=Rahul%20Maskare"
+           target="_blank" rel="noopener">Find Me on LinkedIn ↗</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="container">
+    © <span id="year"></span> Rahul Maskare · Designed with purpose and secured by curiosity.
+  </div>
+</footer>
+
+<script>
+const menuBtn = document.getElementById("menuBtn");
+const navLinks = document.getElementById("navLinks");
+
+menuBtn.addEventListener("click", () => {
+  const open = navLinks.classList.toggle("open");
+  menuBtn.setAttribute("aria-expanded", String(open));
+});
+
+document.querySelectorAll(".nav-links a").forEach(link => {
+  link.addEventListener("click", () => {
+    navLinks.classList.remove("open");
+    menuBtn.setAttribute("aria-expanded", "false");
+  });
+});
+
+document.querySelectorAll(".filter").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".filter").forEach(b => b.classList.remove("active"));
+    button.classList.add("active");
+
+    const category = button.dataset.filter;
+    document.querySelectorAll(".cert").forEach(card => {
+      card.hidden = category !== "all" && card.dataset.category !== category;
+    });
+  });
+});
+
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add("visible");
+      observer.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.12 });
+
+document.querySelectorAll(".reveal").forEach(el => observer.observe(el));
+
+document.getElementById("year").textContent = new Date().getFullYear();
+</script>
+</body>
+</html>
