@@ -3,72 +3,101 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>DropLink – Direct peer-to-peer file sharing</title>
-  <meta name="description" content="Send files straight from one browser to another. Nothing is uploaded to a server." />
+  <title>DropLink</title>
+  <meta name="description" content="Send files, text and messages straight from one browser to another. Nothing is stored on a server." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <main class="app">
-    <!-- Header + live connection badge -->
     <header class="top">
-      <div>
-        <h1>DropLink</h1>
-        <p class="sub">Files go straight from one device to another. Nothing is stored on a server.</p>
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4d8dff"/><stop offset="1" stop-color="#2de2a6"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#g)"/><path d="M9 12h11m0 0-3-3m3 3-3 3M23 20H12m0 0 3-3m-3 3 3 3" stroke="#06121c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+        <div><h1>DropLink</h1><p class="sub">Files, text and chat. Device to device, nothing stored.</p></div>
       </div>
       <span id="status" class="badge s-disconnected" role="status" aria-live="polite">Disconnected</span>
     </header>
 
-    <!-- Mode switcher: two cards -->
     <nav class="modes" aria-label="Choose mode">
-      <button id="modeReceive" class="mode active" type="button">
-        <strong>Receive files</strong><span>Generate a code</span>
-      </button>
-      <button id="modeSend" class="mode" type="button">
-        <strong>Send files</strong><span>Enter a code</span>
-      </button>
+      <button id="modeReceive" class="mode active" type="button"><strong>Receive</strong><span>Create a code and QR</span></button>
+      <button id="modeSend" class="mode" type="button"><strong>Send</strong><span>Enter or scan a code</span></button>
     </nav>
 
-    <!-- RECEIVE / HOST PANEL -->
-    <section id="receivePanel" class="panel glass">
-      <p class="label">Your access code</p>
-      <div class="code-row">
-        <output id="roomCode" class="code" aria-live="polite">······</output>
-        <button id="copyCode" class="btn ghost" type="button">Copy code</button>
-        <button id="copyLink" class="btn ghost" type="button">Copy link</button>
+    <!-- RECEIVE / HOST -->
+    <section id="receivePanel" class="grid">
+      <div class="card">
+        <p class="label">Your access code</p>
+        <output id="roomCode" class="code">······</output>
+        <div class="qr" id="qrBox" hidden><img id="qrImg" alt="QR code that opens the send page with your code" /><span>Scan to send you files</span></div>
+        <div class="btns">
+          <button id="copyCode" class="btn" type="button">Copy code</button>
+          <button id="copyLink" class="btn" type="button">Copy link</button>
+        </div>
+        <h2>Connected senders</h2>
+        <ul id="peerList" class="list"></ul>
       </div>
-      <p class="hint">Share this code. Keep this tab open while people send you files.</p>
 
-      <h2>Connected senders</h2>
-      <ul id="peerList" class="list"><li class="empty">No one has connected yet.</li></ul>
-
-      <h2>Incoming requests</h2>
-      <ul id="requestList" class="list"><li class="empty">Requests to send you a file will appear here.</li></ul>
-
-      <h2>Receiving</h2>
-      <ul id="recvTransfers" class="list"><li class="empty">No transfers yet.</li></ul>
+      <div class="card">
+        <div class="tabs">
+          <button data-tab="files" class="on" type="button">Files</button>
+          <button id="hostChatTab" data-tab="chat" type="button">Chat &amp; text<i class="new" hidden></i></button>
+        </div>
+        <div data-pane="files">
+          <div class="h2row"><h2>Incoming requests</h2><button id="acceptAll" class="link-btn" type="button" hidden>Accept all</button></div>
+          <ul id="requestList" class="list"></ul>
+          <h2>Receiving</h2>
+          <ul id="recvTransfers" class="list"></ul>
+        </div>
+        <div data-pane="chat" id="hostChatPane" hidden><div id="hostChat" class="chat"></div></div>
+      </div>
     </section>
 
-    <!-- SEND PANEL -->
-    <section id="sendPanel" class="panel glass" hidden>
-      <div id="connectBox">
-        <label class="label" for="codeInput">Access code from the receiver</label>
-        <div class="code-row">
-          <input id="codeInput" class="code-input" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XYZ123" />
-          <button id="connectBtn" class="btn primary" type="button">Connect</button>
+    <!-- SEND -->
+    <section id="sendPanel" class="grid solo" hidden>
+      <div class="card">
+        <div id="connectBox">
+          <label class="label" for="codeInput">Receiver’s code or link</label>
+          <input id="codeInput" class="code-input" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XYZ123" />
+          <div class="btns">
+            <button id="connectBtn" class="btn primary" type="button">Connect</button>
+            <button id="scanBtn" class="btn" type="button">Scan QR</button>
+          </div>
+          <div id="scanBox" class="scan" hidden>
+            <video id="scanVideo" playsinline muted></video>
+            <button id="scanStop" class="btn" type="button">Cancel scan</button>
+          </div>
+          <p id="connectError" class="error" role="alert" hidden></p>
         </div>
-        <p id="connectError" class="error" role="alert" hidden></p>
+        <div id="connectedBox" hidden>
+          <p class="label">Connected to</p>
+          <output id="connectedCode" class="code"></output>
+          <p class="hint">You are <b id="myPeerName">Peer</b>. The link is direct and encrypted.</p>
+          <button id="disconnectBtn" class="btn decline" type="button">Disconnect</button>
+        </div>
       </div>
 
-      <div id="sendBox" hidden>
-        <p class="connected-note">Connected to <b id="connectedCode"></b> as <b id="myPeerName">Peer</b>.
-          <button id="disconnectBtn" class="link-btn" type="button">Disconnect</button></p>
-        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Choose files to send">
-          <strong>Drop files here</strong>
-          <span>or tap to choose. Any type, any size.</span>
-          <input id="fileInput" type="file" multiple hidden />
+      <div class="card" id="sendBox" hidden>
+        <div class="tabs">
+          <button data-tab="files" class="on" type="button">Files</button>
+          <button id="sendChatTab" data-tab="chat" type="button">Chat &amp; text<i class="new" hidden></i></button>
         </div>
-        <h2>Sending</h2>
-        <ul id="sendTransfers" class="list"><li class="empty">No transfers yet.</li></ul>
+        <div data-pane="files">
+          <div id="dropzone" class="dropzone" tabindex="0">
+            <strong>Drop files here</strong>
+            <span>Pick as many as you like, or paste them with Ctrl+V.</span>
+            <div class="btns center">
+              <button id="filesBtn" class="btn primary" type="button">Add files</button>
+              <button id="folderBtn" class="btn" type="button">Add folder</button>
+            </div>
+            <input id="fileInput" type="file" multiple hidden />
+            <input id="folderInput" type="file" webkitdirectory multiple hidden />
+          </div>
+          <h2>Sending</h2>
+          <ul id="sendTransfers" class="list"></ul>
+        </div>
+        <div data-pane="chat" id="sendChatPane" hidden><div id="sendChat" class="chat"></div></div>
       </div>
     </section>
   </main>
@@ -76,6 +105,8 @@
   <div id="toast" class="toast" role="alert" hidden></div>
 
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <!-- Optional: QR code generator. The app still works if this fails to load. -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
