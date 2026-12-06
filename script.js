@@ -9,10 +9,15 @@
      kind = 'msg' (chat bubble) or 'snippet' (text block with a Copy button)
    ===================================================================== */
 
+// Optional PeerJS settings. To help connections across strict networks, add a TURN server, e.g.
+// window.PEER_OPTIONS = { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'turn:YOUR_TURN', username: 'u', credential: 'p' }] } };
+const PEER_OPTIONS = window.PEER_OPTIONS || {};
 const PREFIX = 'droplink-v1-';
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';  // no look-alikes
 const CHUNK = 64 * 1024;
 const MAX_BUFFER = 1024 * 1024;
+const BIG = 500 * 1024 * 1024;   // no size limit; above this, Chrome/Edge offer to stream straight to a file (optional)
+const PART = 8 * 1024 * 1024;    // received data is grouped into Blobs of this size, which browsers can keep on disk
 const TITLE = 'DropLink';
 const EMPTY_REQ = 'Requests to send you a file will appear here.';
 
@@ -27,6 +32,7 @@ const fmtSize = (b) => {
   return b.toFixed(b < 10 ? 2 : 1) + ' ' + u[i];
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const sz = (s) => (s >= 0 ? fmtSize(s) : 'Size unknown');
 const genCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => ALPHABET[n % 32]).join('');
 const shareLink = (code) => `${location.origin}${location.pathname}?code=${code}`;
 
@@ -70,9 +76,17 @@ const incoming = new Map();    // "peerId:fileId" -> receive state
 const outgoing = new Map();    // fileId -> send state
 let senderConn = null;
 
+let wake = null;
+async function keepAwake(on) {
+  try {
+    if (on && !wake && navigator.wakeLock) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => (wake = null)); }
+    else if (!on && wake) { await wake.release(); wake = null; }
+  } catch { /* not supported or denied */ }
+}
 function refreshStatus() {
   const online = mode === 'receive' ? !!hostCode : !!senderConn;
   const active = [...incoming.values()].some((x) => !x.finished) || [...outgoing.values()].some((x) => x.state === 'sending');
+  keepAwake(online && active);
   if (!online) return setStatus('disconnected');
   if (active) return setStatus('transferring');
   if (completedFlag) return setStatus('completed');
@@ -84,7 +98,7 @@ function makeRow(list, name, size, note) {
   const li = el('li');
   const top = el('div', 'row'), file = el('div', 'file'), info = el('div');
   const ext = name.includes('.') ? name.split('.').pop().slice(0, 4).toUpperCase() : 'FILE';
-  info.append(el('div', 'fname', name), el('div', 'meta', fmtSize(size)));
+  info.append(el('div', 'fname', name), el('div', 'meta', sz(size)));
   file.append(el('span', 'ext ' + kindOf(name), ext), info);
   const state = el('span', 'meta', note);
   top.append(file, state);
@@ -94,17 +108,19 @@ function makeRow(list, name, size, note) {
   addItem(list, li);
   let start = 0, last = 0;
   return {
-    begin() { start = performance.now(); state.textContent = 'Transferring'; },
+    begin() { start = performance.now(); state.textContent = 'Transferring'; if (size < 0) bar.classList.add('busy'); },
     update(done) {                                   // repaint at most ~10x per second
       const now = performance.now();
-      if (now - last < 100 && done < size) return;
+      if (now - last < 100 && !(size >= 0 && done >= size)) return;
       last = now;
-      const pct = size ? Math.floor((done / size) * 100) : 100;
+      const speed = fmtSize(done / Math.max((now - start) / 1000, 0.001)) + '/s';
+      if (size < 0) { stats.textContent = `${fmtSize(done)} · ${speed}`; return; }   // unknown total size
+      const pct = size ? Math.min(100, Math.floor((done / size) * 100)) : 100;
       fill.style.width = pct + '%';
-      stats.textContent = `${pct}% · ${fmtSize(done)} of ${fmtSize(size)} · ${fmtSize(done / Math.max((now - start) / 1000, 0.001))}/s`;
+      stats.textContent = `${pct}% · ${fmtSize(done)} of ${fmtSize(size)} · ${speed}`;
     },
-    finish(msg) { bar.classList.add('done'); fill.style.width = '100%'; state.textContent = msg; stats.textContent = ''; },
-    fail(msg) { bar.classList.add('fail'); state.textContent = msg; },
+    finish(msg) { bar.classList.remove('busy'); bar.classList.add('done'); fill.style.width = '100%'; state.textContent = msg; stats.textContent = ''; },
+    fail(msg) { bar.classList.remove('busy'); bar.classList.add('fail'); state.textContent = msg; },
     note(msg) { state.textContent = msg; },
     preview(url) { const i = el('img', 'thumb'); i.src = url; i.alt = name; li.appendChild(i); },
   };
@@ -195,7 +211,7 @@ function drawQR(text) {
    RECEIVE / HOST MODE
    ===================================================================== */
 function startHost(attempt = 0) {
-  const code = genCode(), p = new Peer(PREFIX + code);
+  const code = genCode(), p = new Peer(PREFIX + code, PEER_OPTIONS);
   peer = p;
   p.on('open', () => { hostCode = code; $('roomCode').textContent = code; drawQR(shareLink(code)); refreshStatus(); });
   p.on('connection', onIncomingConnection);
@@ -223,7 +239,7 @@ function onIncomingConnection(conn) {
 function dropPeer(conn) {
   if (!hostPeers.delete(conn.peer)) return;
   hostChat.drop(conn.peer);
-  for (const [k, x] of incoming) if (x.conn === conn && !x.finished) { x.finished = true; x.row.fail('Sender disconnected'); incoming.delete(k); }
+  for (const [k, x] of incoming) if (x.conn === conn && !x.finished) { x.finished = true; x.writer?.abort().catch(() => {}); x.row.fail('Sender disconnected'); incoming.delete(k); }
   document.querySelectorAll(`[data-peer="${conn.peer}"]`).forEach((n) => n.remove());
   updateRequests(); renderPeers(); refreshStatus();
 }
@@ -251,28 +267,39 @@ function handleHostMessage(conn, m) {
   } else if (m.t === 'chunk') {
     const x = incoming.get(key);
     if (!x || x.finished) return;
-    x.chunks.push(m.data); x.received += m.data.byteLength; x.row.update(x.received);
+    if (x.writer) x.queue = x.queue.then(() => x.writer.write(m.data)); else {   // group chunks into Blobs so huge files don't pile up in the JS heap
+      x.chunks.push(m.data); x.pending += m.data.byteLength;
+      if (x.pending >= PART) { x.parts.push(new Blob(x.chunks)); x.chunks = []; x.pending = 0; }
+    }
+    x.received += m.data.byteLength; x.row.update(x.received);
   } else if (m.t === 'done') {
     const x = incoming.get(key);
     if (!x || x.finished) return;
-    x.finished = true;
-    if (x.received !== x.size) return x.row.fail('Incomplete transfer');
-    const blob = new Blob(x.chunks, { type: x.mime || '' });
+    x.finished = true; incoming.delete(key); refreshStatus();
+    const total = typeof m.size === 'number' ? m.size : x.size;   // sender reports the final size
+    if (total >= 0 && x.received !== total) { x.writer?.abort().catch(() => {}); return x.row.fail('Incomplete transfer'); }
+    const ok = (msg) => { x.row.finish(msg); completedFlag = true; refreshStatus(); };
+    if (x.writer) {   // large file: it was streamed to disk, just close it
+      x.queue.then(() => x.writer.close()).then(() => ok('Saved to the location you chose')).catch(() => x.row.fail('Could not write the file'));
+      return;
+    }
+    const blob = new Blob([...x.parts, ...x.chunks], { type: x.mime || '' });
     const url = URL.createObjectURL(blob), a = el('a');
     a.href = url; a.download = x.name; document.body.appendChild(a); a.click(); a.remove();
     if ((x.mime || '').startsWith('image/')) x.row.preview(url); else setTimeout(() => URL.revokeObjectURL(url), 60000);
-    incoming.delete(key); x.chunks = [];
-    x.row.finish('Saved to your downloads');
-    completedFlag = true; refreshStatus();
+    x.chunks = []; x.parts = [];
+    ok('Saved to your downloads');
   } else if (m.t === 'cancel') {
     document.querySelector(`[data-key="${key}"]`)?.remove(); updateRequests();
+    const x = incoming.get(key);
+    if (x && !x.finished) { x.finished = true; x.writer?.abort().catch(() => {}); x.row.fail('Cancelled by sender'); incoming.delete(key); refreshStatus(); }
   }
 }
 
 function showRequest(conn, peerNo, m, key) {
   const li = el('li'); li.dataset.peer = conn.peer; li.dataset.key = key;
   const row = el('div', 'row'), file = el('div', 'file'), info = el('div'), actions = el('div', 'actions');
-  info.append(el('div', 'fname', m.name), el('div', 'meta', `${fmtSize(m.size)} from Peer ${peerNo}`));
+  info.append(el('div', 'fname', m.name), el('div', 'meta', `${sz(m.size)} from Peer ${peerNo}`));
   file.append(el('span', 'ext ' + kindOf(m.name), m.name.includes('.') ? m.name.split('.').pop().slice(0, 4).toUpperCase() : 'FILE'), info);
   const yes = el('button', 'btn accept', 'Accept'), no = el('button', 'btn decline', 'Decline');
   yes.type = no.type = 'button';
@@ -280,11 +307,17 @@ function showRequest(conn, peerNo, m, key) {
   addItem($('requestList'), li); updateRequests();
   toast(`Peer ${peerNo} wants to send ${m.name}`);
 
-  yes.onclick = () => {
+  yes.onclick = async (e) => {
+    let writer = null;
+    // Big or unknown-size files stream straight to disk where allowed (Chrome/Edge), so movies don't fill memory
+    if (e.isTrusted && window.showSaveFilePicker && m.size > BIG) {
+      try { writer = await (await showSaveFilePicker({ suggestedName: m.name.split('/').pop() })).createWritable(); }
+      catch { writer = null; }   // picker cancelled or unavailable: fall back to a normal download
+    }
     li.remove(); updateRequests();
     const r = makeRow($('recvTransfers'), m.name, m.size, `From Peer ${peerNo}`);
     r.begin(); r.update(0);
-    incoming.set(key, { conn, name: m.name, size: m.size, mime: m.mime, chunks: [], received: 0, finished: false, row: r });
+    incoming.set(key, { conn, name: m.name, size: m.size, mime: m.mime, chunks: [], parts: [], pending: 0, writer, queue: Promise.resolve(), received: 0, finished: false, row: r });
     completedFlag = false; refreshStatus();
     conn.send({ t: 'accept', id: m.id });
   };
@@ -306,7 +339,7 @@ function connectToHost() {
   $('codeInput').value = code;
   teardown(); stopScan();
   $('connectBtn').disabled = true; $('connectBtn').textContent = 'Connecting…';
-  const p = new Peer();
+  const p = new Peer(PEER_OPTIONS);
   peer = p;
   let opened = false;
   const timer = setTimeout(() => { if (!opened) { p.destroy(); showConnectError('No answer from that code. Check it and make sure the receiver’s tab is open.'); } }, 12000);
@@ -337,7 +370,7 @@ function showConnectError(msg) {
 }
 
 function endSenderSession() {
-  for (const x of outgoing.values()) if (x.state !== 'done' && x.state !== 'declined') { x.state = 'failed'; x.row.fail('Disconnected'); }
+  for (const x of outgoing.values()) if (x.state !== 'done' && x.state !== 'declined') { x.abort?.abort(); x.state = 'failed'; x.row.fail('Disconnected'); }
   teardown(); senderChat.reset(); showSession(false); refreshStatus();
 }
 
@@ -347,7 +380,7 @@ function handleSenderMessage(m) {
   if (m.t === 'chat') { senderChat.push('host', { kind: m.kind === 'snippet' ? 'snippet' : 'msg', text: String(m.text).slice(0, 20000) }); noteUnread(); }
   const x = outgoing.get(m.id);
   if (m.t === 'accept' && x) { x.state = 'queued'; x.row.note('Accepted, starting…'); sendQueue.push(x); pump(); }
-  if (m.t === 'decline' && x) { x.state = 'declined'; x.row.fail('Declined by receiver'); }
+  if (m.t === 'decline' && x) { x.state = 'declined'; x.row.fail('Declined by receiver'); x.abort?.abort(); }
 }
 
 /* Offer many files at once (picker, folder, drop or paste); each needs approval */
@@ -370,39 +403,109 @@ async function pump() {
 }
 
 async function sendFile(x) {
-  const conn = senderConn, { file, id } = x;
+  const conn = senderConn, { id } = x;
   x.state = 'sending'; completedFlag = false; refreshStatus(); x.row.begin();
+  const out = async (buf, sent) => {
+    while (conn.dataChannel && conn.dataChannel.bufferedAmount > MAX_BUFFER) await sleep(25);   // back-pressure
+    if (senderConn !== conn) throw new Error('closed');
+    conn.send({ t: 'chunk', id, data: buf }); x.row.update(sent);
+  };
   try {
-    for (let off = 0; off < file.size; off += CHUNK) {
-      const buf = await file.slice(off, off + CHUNK).arrayBuffer();
-      while (conn.dataChannel && conn.dataChannel.bufferedAmount > MAX_BUFFER) await sleep(25);  // back-pressure
-      if (senderConn !== conn) throw new Error('closed');
-      conn.send({ t: 'chunk', id, data: buf });
-      x.row.update(Math.min(off + CHUNK, file.size));
+    let sent = 0;
+    if (x.file) {                                   // local file: slice and send
+      for (let off = 0; off < x.file.size; off += CHUNK) {
+        const buf = await x.file.slice(off, off + CHUNK).arrayBuffer();
+        sent = Math.min(off + CHUNK, x.file.size); await out(buf, sent);
+      }
+    } else {                                        // link: relay the download as it arrives (never stored whole)
+      const reader = x.resp.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read(); if (done) break;
+        for (let o = 0; o < value.length; o += CHUNK) { const part = value.slice(o, o + CHUNK); sent += part.length; await out(part.buffer, sent); }
+      }
     }
-    conn.send({ t: 'done', id });
+    conn.send({ t: 'done', id, size: sent });
     x.state = 'done'; x.row.finish('Sent'); completedFlag = true;
-  } catch { x.state = 'failed'; x.row.fail('Transfer failed'); }
+  } catch {
+    x.abort?.abort(); x.state = 'failed'; x.row.fail('Transfer failed');
+    try { conn.send({ t: 'cancel', id }); } catch { /* connection already gone */ }
+  }
   refreshStatus();
 }
 
+/* ---------- Send from a direct link: this device downloads it and relays it, the link is never shared ---------- */
+async function sendLink() {
+  const err = $('urlError'); err.hidden = true;
+  const btn = $('urlBtn'), idle = 'Fetch and send';
+  const fail = (msg) => { err.textContent = msg; err.hidden = false; btn.disabled = false; btn.textContent = idle; };
+  let u; try { u = new URL($('urlInput').value.trim()); } catch { return fail('Paste a full link that starts with https://'); }
+  if (!senderConn) return fail('Connect to a receiver first.');
+  if (u.protocol === 'http:' && location.protocol === 'https:') return fail('Browsers block http links on this https site. Use the https version of the link.');
+  const proxy = $('proxyInput').value.trim();
+  btn.disabled = true; btn.textContent = 'Checking link…';
+  const abort = new AbortController();
+  try {
+    const resp = await fetch(proxy ? proxy + encodeURIComponent(u.href) : u.href, { signal: abort.signal });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const type = resp.headers.get('content-type') || '';
+    if (type.includes('text/html')) { abort.abort(); throw new Error('HTML'); }   // a web page, not a file
+    const len = parseInt(resp.headers.get('content-length'), 10);
+    const last = u.pathname.split('/').filter(Boolean).pop() || '';
+    let name = $('urlName').value.trim();
+    if (!name) { try { name = decodeURIComponent(last); } catch { name = last; } }
+    name = name || 'download';
+    const id = nextId++, size = Number.isFinite(len) ? len : -1;
+    outgoing.set(id, { id, resp, abort, row: makeRow($('linkTransfers'), name, size, 'Waiting for approval'), state: 'offered' });
+    senderConn.send({ t: 'offer', id, name, size, mime: type });
+    $('urlInput').value = ''; $('urlName').value = '';
+    toast('Waiting for the receiver to accept. Keep this tab open.');
+    btn.disabled = false; btn.textContent = idle;
+  } catch (e) {
+    fail(e.message === 'HTML' ? 'That link opens a web page, not a file. Use the direct download link.'
+      : e.message.startsWith('HTTP') ? `The server answered ${e.message}. Check that the link still works.`
+      : 'The browser couldn’t read that link. Many sites block downloads from other websites (CORS). Try another link, or set a proxy under “Link blocked?”.');
+  }
+}
+
 /* ---------- QR scanner (Chrome/Edge/Android; other browsers can use the phone camera app) ---------- */
-let scanStream = null, scanTimer = null;
+let scanStream = null, scanTimer = null, detector = null;
+
+// Read a QR code from a <video> or <img>: the browser's BarcodeDetector when it exists,
+// otherwise the bundled jsQR library, so scanning also works in Safari and Firefox.
+async function readQR(src) {
+  if ('BarcodeDetector' in window) {
+    detector = detector || new BarcodeDetector({ formats: ['qr_code'] });
+    const r = await detector.detect(src); return r[0] ? r[0].rawValue : null;
+  }
+  if (typeof jsQR === 'undefined') return null;
+  const w = src.videoWidth || src.naturalWidth, h = src.videoHeight || src.naturalHeight;
+  if (!w || !h) return null;
+  const k = Math.min(1, 640 / w), c = readQR.canvas || (readQR.canvas = document.createElement('canvas'));
+  c.width = Math.round(w * k); c.height = Math.round(h * k);
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(src, 0, 0, c.width, c.height);
+  const q = jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+  return q ? q.data : null;
+}
+
 function stopScan() {
   clearInterval(scanTimer); scanStream?.getTracks().forEach((t) => t.stop()); scanStream = null; $('scanBox').hidden = true;
 }
 async function startScan() {
-  if (!('BarcodeDetector' in window) || !navigator.mediaDevices) return toast('Scanning isn’t supported in this browser. Scan the QR with your phone’s camera app instead.');
+  if (!navigator.mediaDevices?.getUserMedia) return toast('The camera needs a secure (https) page and a supported browser.');
   try {
-    const det = new BarcodeDetector({ formats: ['qr_code'] }), v = $('scanVideo');
+    const v = $('scanVideo');
     scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
     v.srcObject = scanStream; await v.play(); $('scanBox').hidden = false;
+    let busy = false;
     scanTimer = setInterval(async () => {
+      if (busy) return; busy = true;
       try {
-        const r = await det.detect(v), c = r[0] && extractCode(r[0].rawValue);
+        const raw = await readQR(v), c = raw && extractCode(raw);
         if (c && c.length === 6) { stopScan(); $('codeInput').value = c; connectToHost(); }
       } catch { /* keep scanning */ }
-    }, 300);
+      busy = false;
+    }, 250);
   } catch { stopScan(); toast('Camera access was blocked. Allow it in your browser settings.'); }
 }
 
@@ -432,7 +535,8 @@ function setMode(next) {
     startHost();
   } else {
     showSession(false); $('connectError').hidden = true;
-    $('sendTransfers').innerHTML = ''; checkEmpty($('sendTransfers'), 'No transfers yet.');
+    ['sendTransfers', 'linkTransfers'].forEach((id) => { $(id).innerHTML = ''; checkEmpty($(id), 'No transfers yet.'); });
+    $('urlError').hidden = true;
   }
   refreshStatus();
 }
@@ -460,6 +564,8 @@ $('connectBtn').onclick = connectToHost;
 $('scanBtn').onclick = startScan;
 $('scanStop').onclick = stopScan;
 $('disconnectBtn').onclick = endSenderSession;
+$('urlBtn').onclick = sendLink;
+$('urlInput').addEventListener('keydown', (e) => e.key === 'Enter' && sendLink());
 $('codeInput').addEventListener('keydown', (e) => e.key === 'Enter' && connectToHost());
 $('codeInput').addEventListener('input', (e) => { e.target.value = extractCode(e.target.value); });  // pasting a link keeps just the code
 

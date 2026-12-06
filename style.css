@@ -127,3 +127,13 @@ h2 { font-size: .9rem; margin: 22px 0 10px; color: var(--muted); font-weight: 60
   .actions { width: 100%; } .actions .btn { flex: 1; } .log { height: 260px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ---------- Link tab ---------- */
+.top-gap { margin-top: 14px; }
+.text-input { width: 100%; margin-bottom: 10px; font: inherit; padding: 11px 13px; border-radius: 12px; color: var(--text); background: rgba(0, 0, 0, .3); border: 1px solid var(--line); }
+.text-input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+details { margin-bottom: 4px; color: var(--muted); font-size: .88rem; }
+details summary { cursor: pointer; margin-bottom: 10px; }
+.bar.busy { position: relative; }
+.bar.busy > i { width: 35%; animation: slide 1.1s ease-in-out infinite alternate; }
+@keyframes slide { from { margin-left: 0; } to { margin-left: 65%; } }

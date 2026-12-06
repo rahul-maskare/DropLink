@@ -81,6 +81,7 @@
       <div class="card" id="sendBox" hidden>
         <div class="tabs">
           <button data-tab="files" class="on" type="button">Files</button>
+          <button data-tab="link" type="button">From link</button>
           <button id="sendChatTab" data-tab="chat" type="button">Chat &amp; text<i class="new" hidden></i></button>
         </div>
         <div data-pane="files">
@@ -97,6 +98,21 @@
           <h2>Sending</h2>
           <ul id="sendTransfers" class="list"></ul>
         </div>
+        <div data-pane="link" hidden>
+          <label class="label top-gap" for="urlInput">Direct download link</label>
+          <input id="urlInput" class="text-input" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com/movie.mp4" />
+          <input id="urlName" class="text-input" autocomplete="off" placeholder="File name (optional)" />
+          <details>
+            <summary>Link blocked? Use a proxy</summary>
+            <input id="proxyInput" class="text-input" autocomplete="off" placeholder="https://your-proxy.example/?url=" />
+            <p class="hint">Only needed when the site blocks other websites. A proxy sees the file, so use your own.</p>
+          </details>
+          <div class="btns"><button id="urlBtn" class="btn primary" type="button">Fetch and send</button></div>
+          <p class="hint">This device downloads the file and passes it straight to the receiver as it arrives. The link itself is never shared. Keep this tab open until it finishes.</p>
+          <p id="urlError" class="error" role="alert" hidden></p>
+          <h2>Sending from links</h2>
+          <ul id="linkTransfers" class="list"></ul>
+        </div>
         <div data-pane="chat" id="sendChatPane" hidden><div id="sendChat" class="chat"></div></div>
       </div>
     </section>
@@ -105,8 +121,10 @@
   <div id="toast" class="toast" role="alert" hidden></div>
 
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <!-- Optional: QR code generator. The app still works if this fails to load. -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+  <!-- QR code generator (MIT, bundled in this repo so it never depends on a CDN) -->
+  <script src="qrcode.js"></script>
+  <!-- QR scanner fallback (jsQR, Apache-2.0) for browsers without BarcodeDetector -->
+  <script src="jsQR.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
