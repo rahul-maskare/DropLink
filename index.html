@@ -27,8 +27,8 @@
 
     <section class="grid">
       <!-- LEFT: your code, join, connected peers -->
-      <div class="side">
-        <div class="card">
+      <div class="side" id="side">
+        <div class="card" id="codeCard">
           <p class="label">Your code</p>
           <output id="roomCode" class="code">······</output>
           <button id="revealBtn" class="link-btn center-link" type="button" hidden>Show code</button>
@@ -55,7 +55,7 @@
         </div>
 
         <div class="card">
-          <p class="label">Connected</p>
+          <div class="row connected-head" id="connectedHead"><p class="label">Connected</p><button id="showCodeBtn" class="btn" type="button" hidden>My code / QR</button></div>
           <ul id="peerList" class="list"></ul>
           <p id="adminNotice" class="notice" hidden>You’re connected to an admin room. The admin can see your connection details (including your network address) and the names and sizes of the files you share with them.</p>
         </div>
@@ -158,6 +158,11 @@
     </section>
   </main>
 
+  <!-- Your code (the card moves in here while you are connected) -->
+  <div id="codeModal" class="modal" role="dialog" aria-modal="true" aria-label="Your code" hidden>
+    <div class="modal-wrap"><div id="codeModalBody"></div><button id="codeClose" class="btn" type="button">Close</button></div>
+  </div>
+
   <!-- Switch / claim code -->
   <div id="claimModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="claimTitle" hidden>
     <div class="card modal-card">
@@ -196,6 +201,7 @@
   </div>
 
   <!-- Call screen -->
+  <div id="stageBackdrop" class="stage-backdrop" hidden></div>
   <div id="stage" class="stage" hidden>
     <video id="remoteVideo" autoplay playsinline></video>
     <div id="avatar" class="avatar" aria-hidden="true"></div>

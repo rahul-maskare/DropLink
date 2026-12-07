@@ -196,3 +196,26 @@ details summary { cursor: pointer; margin-bottom: 10px; }
 .composer .actions { flex-wrap: wrap; }
 .help { margin: 8px 0 0; font-size: .8rem; color: var(--red); line-height: 1.4; }
 #permList li { padding: 12px 14px; }
+
+/* ---------- Mirror (front camera only) ---------- */
+.mirror { transform: scaleX(-1); }
+
+/* ---------- Compact Connected card + code pop-up ---------- */
+.connected-head { align-items: center; margin-bottom: 8px; }
+.connected-head .label { margin: 0; }
+.connected-head.clickable { cursor: pointer; }
+.connected-head .btn { padding: 6px 12px; font-size: .8rem; }
+.modal-wrap { width: min(100%, 380px); display: grid; gap: 12px; max-height: 92vh; overflow-y: auto; }
+.modal-wrap .card { background: #141c2a; }
+.modal-wrap > .btn { justify-self: center; }
+
+/* ---------- Call stage: full-screen on phones, framed theater on desktop ---------- */
+.stage-backdrop { display: none; }
+@media (min-width: 769px) {
+  .stage-backdrop { display: block; position: fixed; inset: 0; z-index: 39; background: rgba(3, 6, 10, .86); backdrop-filter: blur(6px); }
+  .stage { inset: 0; margin: auto; width: min(920px, 88vw); height: min(620px, 82vh); border-radius: 22px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
+  .stage .pip { width: min(24%, 190px); }
+}
+@media (max-width: 768px) {
+  .stage { inset: 0; width: auto; height: auto; border-radius: 0; }
+}

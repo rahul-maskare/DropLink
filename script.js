@@ -41,9 +41,9 @@ const EMPTY_REQ = 'Requests to send you a file will appear here.';
    --------------------------------------------------------------------- */
 const SALT = 'droplink-static-v1';
 const RESERVED = {
-  '15ece75a61566cc4c7e9512b1df1de3bff7a9bad2ddb14e9462b15669f7a3d87': 'admin',   // Super Admin
-  'f46130462b3c0980b4c7e72f8f653ab904e311af03481b7b8f481013e36ba5f9': 'user',    // Static User 1
-  '84d6f66405f5dc71016032bbd5b16184da794d78e08ad5639685a06c9e6fdfd6': 'user',    // Static User 2
+  '3258f25029987d4ba56ad78138ecca77799b014866985f4d715a7e213da4b993': 'admin',   // Super Admin
+  '567dd446dadc5e96ea39ffebb392cd80f1511ba2f4313e97a2662ebfbd6b637e': 'user',    // Static User 1
+  '4c621027d919957e67c6dc6ea5e1f696b36d5195370c2c46bff29dc0775505ba': 'user',    // Static User 2
 };
 async function hashCode(c) {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(SALT + c));
@@ -51,6 +51,7 @@ async function hashCode(c) {
 }
 const roleOf = async (code) => (crypto.subtle && code ? RESERVED[await hashCode(code)] : null) || null;
 
+const MIRROR_REMOTE = true;   // mirror the other person's video when they use their front camera (never for screen shares)
 const TITLE0 = 'DropLink';
 const DEFAULT_RULES = { title: TITLE0, banner: '', files: true, link: true, calls: true, maxFileMB: 0 };
 
@@ -878,6 +879,7 @@ function onCallMsg(p, m) {
   if (m.t === 'call-end') endCall(false, call.state === 'in' ? 'Missed call from ' + p.label : 'Call ended');
   else if (m.t === 'call-decline') endCall(false, String(m.reason || p.label + ' declined the call.').slice(0, 100));
   else if (m.t === 'call-busy') endCall(false, p.label + ' is on another call.');
+  else if (m.t === 'call-cam') { call.remote = { facing: m.facing === 'environment' ? 'environment' : 'user', screen: !!m.screen }; applyMirror(); }
 }
 async function answerCall() {
   const c = call; if (!c || c.state !== 'in') return;
@@ -899,7 +901,7 @@ function bindMedia(c, mc) {
     if (call !== c) return;
     stopRing();
     const v = $('remoteVideo'); v.srcObject = rs; v.play().catch(() => {});
-    c.state = 'live';
+    c.state = 'live'; sendCam();
     if (!c.t0) { c.t0 = Date.now(); c.timer = setInterval(tick, 1000); }
     tick();
   });
@@ -918,7 +920,8 @@ function endCall(notifyPeer, msg) {
   try { c.mc && c.mc.close(); } catch { /* already closed */ }
   stopStream(c.local);
   $('remoteVideo').srcObject = null; $('localVideo').srcObject = null;
-  $('stage').hidden = true; $('ring').hidden = true;
+  $('stage').hidden = true; $('stageBackdrop').hidden = true; $('ring').hidden = true;
+  $('localVideo').classList.remove('mirror'); $('remoteVideo').classList.remove('mirror');
   if (msg) toast(msg);
   // WhatsApp-style call history line in the chat
   const kind = c.video ? 'video' : 'voice', secs = c.t0 ? Math.round((Date.now() - c.t0) / 1000) : 0;
@@ -930,6 +933,15 @@ function endCall(notifyPeer, msg) {
   audit('call', c.name, `call ended${c.t0 ? ' after ' + secs + ' s' : ''}`);
   refreshStatus();
 }
+// Mirror the front camera (like a selfie preview). Rear camera and screen shares are never mirrored.
+function applyMirror() {
+  if (!call) return;
+  const front = call.facing === 'user' && !call.screen, r = call.remote || { facing: 'user', screen: false };
+  $('localVideo').classList.toggle('mirror', front);
+  $('remoteVideo').classList.toggle('mirror', MIRROR_REMOTE && call.video && r.facing === 'user' && !r.screen);
+}
+const sendCam = () => call && callSignal({ t: 'call-cam', facing: call.facing, screen: !!call.screen });   // tells the other side what we are sending
+
 function openStage() {
   const c = call, st = $('stage');
   st.hidden = false; st.classList.toggle('voice', !c.video);
@@ -939,7 +951,8 @@ function openStage() {
   $('localVideo').srcObject = c.local;
   $('camBtn').hidden = $('flipBtn').hidden = !c.video;
   $('screenBtn').hidden = !c.video || !(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
-  setCtl();
+  setCtl(); applyMirror();
+  $('stageBackdrop').hidden = false;
 }
 function setCtl() {
   const a = call && call.local ? call.local.getAudioTracks()[0] : null, v = call && call.local ? call.local.getVideoTracks()[0] : null;
@@ -955,7 +968,7 @@ function swapVideo(track) {                            // camera flip / screen s
   c.local.addTrack(track);
   const snd = c.mc && c.mc.peerConnection && c.mc.peerConnection.getSenders().find((x) => x.track && x.track.kind === 'video');
   if (snd) snd.replaceTrack(track);
-  $('localVideo').srcObject = c.local; setCtl();
+  $('localVideo').srcObject = c.local; setCtl(); applyMirror(); sendCam();
 }
 async function useCamera() {
   const st = await getMedia(true, call.facing); st.getAudioTracks().forEach((t) => t.stop());
@@ -1114,13 +1127,15 @@ async function readQR(src) {
   const q = jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
   return q ? q.data : null;
 }
-function stopScan() { clearInterval(scanTimer); scanStream?.getTracks().forEach((t) => t.stop()); scanStream = null; $('scanBox').hidden = true; }
+function stopScan() { clearInterval(scanTimer); scanStream?.getTracks().forEach((t) => t.stop()); scanStream = null; $('scanBox').hidden = true; $('scanVideo').classList.remove('mirror'); }
 async function startScan() {
   if (!navigator.mediaDevices?.getUserMedia) return toast('The camera needs a secure (https) page and a supported browser.');
   try {
     const v = $('scanVideo');
     scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
     v.srcObject = scanStream; await v.play(); $('scanBox').hidden = false;
+    const fm = (scanStream.getVideoTracks()[0].getSettings() || {}).facingMode;
+    v.classList.toggle('mirror', fm !== 'environment');   // mirror front cameras and webcams, never the rear camera (decoding is unaffected)
     let busy = false;
     scanTimer = setInterval(async () => {
       if (busy) return; busy = true;
@@ -1132,6 +1147,27 @@ async function startScan() {
     }, 250);
   } catch { stopScan(); toast('Camera access was blocked. Allow it in your browser settings.'); }
 }
+
+/* ---------- "Your code" card: tucked away while connected, opens as a pop-up ---------- */
+function layoutCodeCard() {
+  const card = $('codeCard'), connected = peers.size > 0;
+  $('showCodeBtn').hidden = !connected;
+  $('connectedHead').classList.toggle('clickable', connected);
+  if (!connected) { closeCodeModal(); card.hidden = false; }
+  else if ($('codeModal').hidden) card.hidden = true;
+}
+function openCodeModal() {
+  if (!peers.size) return;
+  const card = $('codeCard'); $('codeModalBody').append(card); card.hidden = false; $('codeModal').hidden = false;
+}
+function closeCodeModal() {
+  if ($('codeModal').hidden) return;
+  $('codeModal').hidden = true; $('side').prepend($('codeCard')); $('codeCard').hidden = peers.size > 0;
+}
+$('connectedHead').onclick = openCodeModal;
+$('codeClose').onclick = closeCodeModal;
+$('codeModal').addEventListener('click', (e) => { if (e.target === $('codeModal')) closeCodeModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeCodeModal(); closeClaim(); } });
 
 /* =====================================================================
    WORKSPACE + UI WIRING
@@ -1146,6 +1182,7 @@ function showTab(name) {
 }
 function refreshWorkspace() {
   const has = peers.size > 0, admin = isAdmin();
+  layoutCodeCard();
   $('emptyWork').hidden = has || admin; $('workBody').hidden = !has && !admin;
   $('toRow').hidden = !has;
   document.querySelectorAll('#tabs [data-peer]').forEach((b) => (b.hidden = !has));
