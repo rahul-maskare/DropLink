@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>DropLink</title>
-  <meta name="description" content="Send files, text and messages straight from one browser to another. Nothing is stored on a server." />
+  <meta name="description" content="Send files, text, calls and locations straight from one device to another. Nothing is stored on a server." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -15,50 +15,33 @@
     <header class="top">
       <div class="brand">
         <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4d8dff"/><stop offset="1" stop-color="#2de2a6"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#g)"/><path d="M9 12h11m0 0-3-3m3 3-3 3M23 20H12m0 0 3-3m-3 3 3 3" stroke="#06121c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
-        <div><h1>DropLink</h1><p class="sub">Files, text and chat. Device to device, nothing stored.</p></div>
+        <div><h1 id="siteTitle">DropLink</h1><p class="sub">Files, calls and chat. Device to device, nothing stored.</p></div>
       </div>
-      <span id="status" class="badge s-disconnected" role="status" aria-live="polite">Disconnected</span>
+      <div class="badges">
+        <span id="adminBadge" class="badge s-transferring" hidden>Admin</span>
+        <span id="status" class="badge s-disconnected" role="status" aria-live="polite">Disconnected</span>
+      </div>
     </header>
 
-    <nav class="modes" aria-label="Choose mode">
-      <button id="modeReceive" class="mode active" type="button"><strong>Receive</strong><span>Create a code and QR</span></button>
-      <button id="modeSend" class="mode" type="button"><strong>Send</strong><span>Enter or scan a code</span></button>
-    </nav>
+    <div id="banner" class="banner" role="status" hidden></div>
 
-    <!-- RECEIVE / HOST -->
-    <section id="receivePanel" class="grid">
-      <div class="card">
-        <p class="label">Your access code</p>
-        <output id="roomCode" class="code">······</output>
-        <div class="qr" id="qrBox" hidden><img id="qrImg" alt="QR code that opens the send page with your code" /><span>Scan to send you files</span></div>
-        <div class="btns">
-          <button id="copyCode" class="btn" type="button">Copy code</button>
-          <button id="copyLink" class="btn" type="button">Copy link</button>
+    <section class="grid">
+      <!-- LEFT: your code, join, connected peers -->
+      <div class="side">
+        <div class="card">
+          <p class="label">Your code</p>
+          <output id="roomCode" class="code">······</output>
+          <button id="revealBtn" class="link-btn center-link" type="button" hidden>Show code</button>
+          <div class="qr" id="qrBox" hidden><img id="qrImg" alt="QR code that connects to your code" /><span>Scan to connect to you</span></div>
+          <div class="btns">
+            <button id="copyCode" class="btn" type="button">Copy code</button>
+            <button id="copyLink" class="btn" type="button">Copy link</button>
+          </div>
+          <button id="switchBtn" class="link-btn quiet" type="button">Switch code</button>
         </div>
-        <h2>Connected senders</h2>
-        <ul id="peerList" class="list"></ul>
-      </div>
 
-      <div class="card">
-        <div class="tabs">
-          <button data-tab="files" class="on" type="button">Files</button>
-          <button id="hostChatTab" data-tab="chat" type="button">Chat &amp; text<i class="new" hidden></i></button>
-        </div>
-        <div data-pane="files">
-          <div class="h2row"><h2>Incoming requests</h2><button id="acceptAll" class="link-btn" type="button" hidden>Accept all</button></div>
-          <ul id="requestList" class="list"></ul>
-          <h2>Receiving</h2>
-          <ul id="recvTransfers" class="list"></ul>
-        </div>
-        <div data-pane="chat" id="hostChatPane" hidden><div id="hostChat" class="chat"></div></div>
-      </div>
-    </section>
-
-    <!-- SEND -->
-    <section id="sendPanel" class="grid solo" hidden>
-      <div class="card">
-        <div id="connectBox">
-          <label class="label" for="codeInput">Receiver’s code or link</label>
+        <div class="card">
+          <label class="label" for="codeInput">Join someone’s code</label>
           <input id="codeInput" class="code-input" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XYZ123" />
           <div class="btns">
             <button id="connectBtn" class="btn primary" type="button">Connect</button>
@@ -70,53 +53,162 @@
           </div>
           <p id="connectError" class="error" role="alert" hidden></p>
         </div>
-        <div id="connectedBox" hidden>
-          <p class="label">Connected to</p>
-          <output id="connectedCode" class="code"></output>
-          <p class="hint">You are <b id="myPeerName">Peer</b>. The link is direct and encrypted.</p>
-          <button id="disconnectBtn" class="btn decline" type="button">Disconnect</button>
+
+        <div class="card">
+          <p class="label">Connected</p>
+          <ul id="peerList" class="list"></ul>
+          <p id="adminNotice" class="notice" hidden>You’re connected to an admin room. The admin can see your connection details (including your network address) and the names and sizes of the files you share with them.</p>
         </div>
       </div>
 
-      <div class="card" id="sendBox" hidden>
-        <div class="tabs">
-          <button data-tab="files" class="on" type="button">Files</button>
-          <button data-tab="link" type="button">From link</button>
-          <button id="sendChatTab" data-tab="chat" type="button">Chat &amp; text<i class="new" hidden></i></button>
-        </div>
-        <div data-pane="files">
-          <div id="dropzone" class="dropzone" tabindex="0">
-            <strong>Drop files here</strong>
-            <span>Pick as many as you like, or paste them with Ctrl+V.</span>
-            <div class="btns center">
-              <button id="filesBtn" class="btn primary" type="button">Add files</button>
-              <button id="folderBtn" class="btn" type="button">Add folder</button>
-            </div>
-            <input id="fileInput" type="file" multiple hidden />
-            <input id="folderInput" type="file" webkitdirectory multiple hidden />
+      <!-- RIGHT: workspace -->
+      <div class="card" id="work">
+        <p id="emptyWork" class="empty-work">Connect to someone to start sharing. Enter their code, scan their QR, or let them connect to yours.</p>
+        <div id="workBody" hidden>
+          <div id="toRow" class="to-row" hidden>
+            <label for="toSelect">Send to</label>
+            <select id="toSelect"></select>
           </div>
-          <h2>Sending</h2>
-          <ul id="sendTransfers" class="list"></ul>
+
+          <div id="reqBox" hidden>
+            <div class="h2row"><h2>Incoming requests</h2><button id="acceptAll" class="link-btn" type="button" hidden>Accept all</button></div>
+            <ul id="requestList" class="list"></ul>
+          </div>
+
+          <div class="tabs" id="tabs">
+            <button data-tab="files" data-peer class="on" type="button">Files</button>
+            <button data-tab="link" data-peer type="button">Link</button>
+            <button id="chatTab" data-tab="chat" data-peer type="button">Chat<i class="new" hidden></i></button>
+            <button data-tab="call" data-peer type="button">Call</button>
+            <button id="adminTab" data-tab="admin" type="button" hidden>Admin</button>
+          </div>
+
+          <!-- Files -->
+          <div data-pane="files">
+            <p class="lock" id="lockFiles" hidden>The room admin has turned file transfers off.</p>
+            <div id="dropzone" class="dropzone" tabindex="0">
+              <strong>Drop files here</strong>
+              <span>Any number, any size. You can also paste with Ctrl+V.</span>
+              <div class="btns center">
+                <button id="filesBtn" class="btn primary" type="button">Add files</button>
+                <button id="folderBtn" class="btn" type="button">Add folder</button>
+                <button id="photoBtn" class="btn" type="button">Take photo</button>
+              </div>
+              <input id="fileInput" type="file" multiple hidden />
+              <input id="folderInput" type="file" webkitdirectory multiple hidden />
+              <input id="photoInput" type="file" accept="image/*" capture="environment" hidden />
+            </div>
+          </div>
+
+          <!-- Link relay -->
+          <div data-pane="link" hidden>
+            <p class="lock" id="lockLink" hidden>The room admin has turned link relay off.</p>
+            <label class="label top-gap" for="urlInput">Direct download link</label>
+            <input id="urlInput" class="text-input" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com/movie.mp4" />
+            <input id="urlName" class="text-input" autocomplete="off" placeholder="File name (optional)" />
+            <details>
+              <summary>Link blocked? Use a CORS proxy (optional)</summary>
+              <input id="proxyInput" class="text-input" autocomplete="off" placeholder="https://your-proxy.example/?url=" />
+              <p class="hint">Only needed when the site blocks other websites. A proxy sees the file, so use your own.</p>
+            </details>
+            <div class="btns"><button id="urlBtn" class="btn primary" type="button">Fetch and send</button></div>
+            <p class="hint">This device downloads the file and passes it on live as it arrives. The link itself is never sent, and nothing is saved here. Keep this tab open until it finishes.</p>
+            <p id="urlError" class="error" role="alert" hidden></p>
+          </div>
+
+          <!-- Chat -->
+          <div data-pane="chat" hidden><div id="chat" class="chat"></div></div>
+
+          <!-- Call and location -->
+          <div data-pane="call" hidden>
+            <p class="lock" id="lockCall" hidden>The room admin has turned calls off.</p>
+            <div id="callPane"></div>
+          </div>
+
+          <!-- Admin (only unlocked when this device holds the admin code) -->
+          <div data-pane="admin" hidden>
+            <h2>Connected peers</h2>
+            <ul id="monitor" class="list"></ul>
+            <div class="btns"><button id="kickAll" class="btn decline" type="button">Disconnect everyone</button></div>
+
+            <h2>Live rules and site settings</h2>
+            <label class="label" for="ruleTitle">Site title</label>
+            <input id="ruleTitle" class="text-input" maxlength="40" />
+            <label class="label" for="ruleBanner">Announcement banner</label>
+            <input id="ruleBanner" class="text-input" maxlength="200" placeholder="Shown to everyone connected to your room" />
+            <label class="check"><input type="checkbox" id="ruleFiles" /> Allow file transfers</label>
+            <label class="check"><input type="checkbox" id="ruleLink" /> Allow link relay</label>
+            <label class="check"><input type="checkbox" id="ruleCalls" /> Allow voice and video calls</label>
+            <label class="label" for="ruleMax">Max file size in MB (0 = unlimited)</label>
+            <input id="ruleMax" class="text-input" type="number" min="0" step="1" />
+            <p class="hint">Changes are pushed live to everyone connected to your room.</p>
+
+            <div class="h2row"><h2>Activity log</h2>
+              <span><button id="auditExport" class="link-btn" type="button">Export</button> · <button id="auditClear" class="link-btn" type="button">Clear</button></span>
+            </div>
+            <ul id="auditList" class="list audit"></ul>
+          </div>
+
+          <div id="xferBox">
+            <h2>Transfers</h2>
+            <ul id="transfers" class="list"></ul>
+          </div>
         </div>
-        <div data-pane="link" hidden>
-          <label class="label top-gap" for="urlInput">Direct download link</label>
-          <input id="urlInput" class="text-input" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com/movie.mp4" />
-          <input id="urlName" class="text-input" autocomplete="off" placeholder="File name (optional)" />
-          <details>
-            <summary>Link blocked? Use a proxy</summary>
-            <input id="proxyInput" class="text-input" autocomplete="off" placeholder="https://your-proxy.example/?url=" />
-            <p class="hint">Only needed when the site blocks other websites. A proxy sees the file, so use your own.</p>
-          </details>
-          <div class="btns"><button id="urlBtn" class="btn primary" type="button">Fetch and send</button></div>
-          <p class="hint">This device downloads the file and passes it straight to the receiver as it arrives. The link itself is never shared. Keep this tab open until it finishes.</p>
-          <p id="urlError" class="error" role="alert" hidden></p>
-          <h2>Sending from links</h2>
-          <ul id="linkTransfers" class="list"></ul>
-        </div>
-        <div data-pane="chat" id="sendChatPane" hidden><div id="sendChat" class="chat"></div></div>
       </div>
     </section>
   </main>
+
+  <!-- Switch / claim code -->
+  <div id="claimModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="claimTitle" hidden>
+    <div class="card modal-card">
+      <h2 id="claimTitle" style="margin-top:0">Switch code</h2>
+      <p class="hint">Enter a reserved code to claim it, or get a fresh random one.</p>
+      <input id="claimInput" class="code-input" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+      <p id="claimError" class="error" role="alert" hidden></p>
+      <div class="btns">
+        <button id="claimGo" class="btn primary" type="button">Claim</button>
+        <button id="claimRandom" class="btn" type="button">New random code</button>
+        <button id="claimCancel" class="btn" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Permissions -->
+  <div id="permModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="permTitle" hidden>
+    <div class="card modal-card">
+      <h2 id="permTitle" style="margin-top:0">Permissions</h2>
+      <p id="permReason" class="hint" hidden></p>
+      <ul id="permList" class="list"></ul>
+      <div class="btns">
+        <button id="permAll" class="btn primary" type="button">Grant all</button>
+        <button id="permClose" class="btn" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Incoming call -->
+  <div id="ring" class="ring" role="alertdialog" aria-live="assertive" hidden>
+    <div><strong id="ringTitle"></strong><div class="meta" id="ringSub"></div></div>
+    <div class="actions">
+      <button id="ringYes" class="btn accept" type="button">Answer</button>
+      <button id="ringNo" class="btn decline" type="button">Decline</button>
+    </div>
+  </div>
+
+  <!-- Call screen -->
+  <div id="stage" class="stage" hidden>
+    <video id="remoteVideo" autoplay playsinline></video>
+    <div id="avatar" class="avatar" aria-hidden="true"></div>
+    <div class="stage-info"><strong id="stageName"></strong><span id="stageState"></span></div>
+    <video id="localVideo" class="pip" autoplay playsinline muted></video>
+    <div class="ctrls">
+      <button id="micBtn" class="btn" type="button">Mute</button>
+      <button id="camBtn" class="btn" type="button">Camera off</button>
+      <button id="flipBtn" class="btn" type="button">Flip camera</button>
+      <button id="screenBtn" class="btn" type="button">Share screen</button>
+      <button id="endBtn" class="btn end" type="button">End call</button>
+    </div>
+  </div>
 
   <div id="toast" class="toast" role="alert" hidden></div>
 
